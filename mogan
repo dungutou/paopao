@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>莫干山70km完赛预估</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    input[type="number"] { width: 100px; }
+  </style>
+</head>
+<body>
+  <h2>莫干山70km完赛时间预估</h2>
+  <label>请输入你的每公里路跑成绩（分钟/km）：</label>
+  <input type="number" id="runPace" step="0.01" placeholder="5.25">
+  <button onclick="calculate()">计算</button>
+
+  <table id="resultTable">
+    <thead>
+      <tr><th>分段</th><th>等效距离(km)</th><th>预估时间(分钟)</th><th>策略提示</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <h3>总耗时：<span id="totalTime">0</span> 分钟（约 <span id="totalHours">0</span> 小时 <span id="totalMinutes">0</span> 分钟）</h3>
+
+  <script>
+    // 预设分段数据（莫干山70km）
+    const segments = [
+      { name: "Start→CP1", distance: 8.0, flat: 0.2, rollingClimb: 3.5, steepClimb: 1.0, rollingDescent: 3.3, steepDescent: 0.0, strategy: "控制长下坡速度" },
+      { name: "CP1→CP2", distance: 5.0, flat: 3.5, rollingClimb: 0.8, steepClimb: 0.0, rollingDescent: 0.7, steepDescent: 0.0, strategy: "保持等强配速" },
+      { name: "CP2→CP3", distance: 9.4, flat: 3.5, rollingClimb: 3.2, steepClimb: 0.5, rollingDescent: 2.2, steepDescent: 0.0, strategy: "滚动起伏，注意补给" },
+      { name: "CP3→CP4", distance: 7.2, flat: 0.0, rollingClimb: 3.5, steepClimb: 1.0, rollingDescent: 2.7, steepDescent: 0.0, strategy: "先爬后降，陡降减速" },
+      { name: "CP4→CP5", distance: 8.2, flat: 4.5, rollingClimb: 2.0, steepClimb: 0.3, rollingDescent: 1.4, steepDescent: 0.0, strategy: "平路为主，冲刺机会" },
+      { name: "CP5→CP6", distance: 5.4, flat: 0.4, rollingClimb: 2.6, steepClimb: 0.6, rollingDescent: 1.8, steepDescent: 0.0, strategy: "短促起伏，节省体力" },
+      { name: "CP6→CP7", distance: 3.0, flat: 0.0, rollingClimb: 1.6, steepClimb: 0.3, rollingDescent: 1.1, steepDescent: 0.0, strategy: "中等爬升后下降，快攻" },
+      { name: "CP7→CP8", distance: 3.9, flat: 0.0, rollingClimb: 0.7, steepClimb: 3.0, rollingDescent: 0.2, steepDescent: 0.0, strategy: "持续陡爬，提前补给" },
+      { name: "CP8→CP9", distance: 5.5, flat: 0.2, rollingClimb: 1.3, steepClimb: 0.2, rollingDescent: 3.8, steepDescent: 0.0, strategy: "长下降末段回爬，控制节奏" },
+      { name: "CP9→CP10", distance: 7.8, flat: 0.2, rollingClimb: 5.5, steepClimb: 1.5, rollingDescent: 0.6, steepDescent: 0.0, strategy: "长爬升，分阶段冲刺" },
+      { name: "CP10→Finish", distance: 3.6, flat: 0.4, rollingClimb: 0.0, steepClimb: 0.0, rollingDescent: 3.2, steepDescent: 0.0, strategy: "长下降收尾，避免滑倒" },
+    ];
+
+    function calculate() {
+      const runPace = parseFloat(document.getElementById("runPace").value);
+      if (isNaN(runPace) || runPace <= 0) {
+        alert("请输入有效的路跑成绩！");
+        return;
+      }
+
+      let totalTime = 0;
+      const tbody = document.querySelector("#resultTable tbody");
+      tbody.innerHTML = "";
+
+      segments.forEach(seg => {
+        const effectiveDistance = seg.distance + seg.rollingClimb * 1.0 + seg.steepClimb * 1.2;
+        const decayFactor = Math.pow(1.02, effectiveDistance / 5); // 默认体能衰减2%
+        const descentExtra = seg.rollingDescent * 0.5 + seg.steepDescent * 1.0;
+        const segmentTime = effectiveDistance * runPace * decayFactor + descentExtra;
+
+        totalTime += segmentTime;
+
+        const row = `<tr>
+          <td>${seg.name}</td>
+          <td>${effectiveDistance.toFixed(1)}</td>
+          <td>${segmentTime.toFixed(1)}</td>
+          <td>${seg.strategy}</td>
+        </tr>`;
+        tbody.innerHTML += row;
+      });
+
+      // 总耗时格式化
+      const totalMin = Math.round(totalTime);
+      const hours = Math.floor(totalMin / 60);
+      const minutes = totalMin % 60;
+      document.getElementById("totalTime").textContent = totalMin;
+      document.getElementById("totalHours").textContent = hours;
+      document.getElementById("totalMinutes").textContent = minutes;
+    }
+  </script>
+</body>
+</html>
